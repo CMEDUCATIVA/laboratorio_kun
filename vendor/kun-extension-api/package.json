@@ -1,0 +1,13 @@
+{
+  "name": "@kun/extension-api",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Local build of the Kun extension API (copied from Kun packages/extension-api, not published on npm)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "scripts": { "build": "tsc -p tsconfig.build.json" },
+  "dependencies": { "zod": "^4.4.3" },
+  "devDependencies": { "typescript": "^5.8.2" }
+}

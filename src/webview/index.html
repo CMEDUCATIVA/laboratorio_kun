@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
+    />
+    <link rel="stylesheet" href="./estilos.css" />
+    <title>Laboratorio de Skill</title>
+  </head>
+  <body>
+    <main id="app" aria-live="polite">
+      <header class="cabecera">
+        <div class="marca">
+          <img class="logo" src="./icono.svg" alt="" width="22" height="22" />
+          <div>
+            <h1>Laboratorio de Skill</h1>
+            <p id="estado-servidor" class="estado"><span class="punto"></span><span class="texto">Conectando…</span></p>
+          </div>
+        </div>
+        <div class="acciones">
+          <button id="abrir" type="button" class="boton-icono" title="Abrir el Laboratorio del CDE en el navegador" aria-label="Abrir el Laboratorio del CDE en el navegador">↗</button>
+          <button id="actualizar" type="button" class="boton-icono" title="Actualizar" aria-label="Actualizar">↻</button>
+        </div>
+      </header>
+
+      <p id="aviso" class="aviso" role="status" hidden></p>
+
+      <section id="desconectado" class="tarjeta alerta" hidden></section>
+
+      <section class="seccion">
+        <div class="titulo-seccion">
+          <h2>Flujos</h2>
+          <span id="contador-flujos" class="contador"></span>
+        </div>
+        <input id="buscar" class="campo" type="search" placeholder="Buscar flujo…" autocomplete="off" />
+        <ul id="flujos" class="lista"></ul>
+        <div id="pie-flujos" class="pie-lista" hidden></div>
+      </section>
+
+      <section class="seccion">
+        <div class="titulo-seccion">
+          <h2>Trabajos recientes</h2>
+          <span id="contador-trabajos" class="contador"></span>
+        </div>
+        <div id="barra-trabajos" class="barra-lista" hidden>
+          <label class="marcar-todos" title="Marcar todos los finalizados">
+            <input id="marcar-todos" type="checkbox" class="casilla" />
+            <span>Marcar todos</span>
+          </label>
+          <button id="borrar-trabajos" type="button" class="boton-papelera" title="Marca trabajos para quitarlos del historial" aria-label="Borrar marcados" disabled><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg><span id="texto-borrar"></span></button>
+        </div>
+        <ul id="trabajos" class="lista"></ul>
+        <div id="pie-trabajos" class="pie-lista" hidden></div>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

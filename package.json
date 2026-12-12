@@ -1,0 +1,30 @@
+{
+  "name": "laboratorio-skill",
+  "version": "0.1.21",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:host && npm run build:webview",
+    "build:host": "tsc -p tsconfig.host.json",
+    "build:webview": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.host.json && tsc --noEmit -p tsconfig.webview.json",
+    "test": "npm run build:host && node --test dist/pruebas/*.test.js",
+    "pack": "npm run build && node scripts/empaquetar.mjs",
+    "indice": "node scripts/indice.mjs"
+  },
+  "dependencies": {
+    "@kun/extension-api": "file:vendor/kun-extension-api"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "yazl": "^3.3.1"
+  },
+  "description": "Extensión de Kun para el Laboratorio del CDE CMPROYECTOS-BIM",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CMEDUCATIVA/laboratorio_kun.git"
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "$schema": "https://kun.dev/schemas/extensions/manifest/v1.json",
+  "manifestVersion": 1,
+  "apiVersion": "1.0.0",
+  "publisher": "laboratorio",
+  "name": "laboratorio-skill",
+  "version": "0.1.21",
+  "displayName": "Laboratorio de Skill",
+  "description": "Conecta Kun con el Laboratorio de tu CDE (CMPROYECTOS-BIM): el agente lista y ejecuta los flujos del proyecto, y el resultado vuelve a la misma conversación. Pon la URL de la API y el token del CDE en Ajustes.",
+  "homepage": "https://github.com/CMEDUCATIVA/laboratorio_kun",
+  "license": "MIT",
+  "icon": "dist/webview/icono.png",
+  "engines": { "kun": ">=0.1.0" },
+  "main": "dist/host/extension.js",
+  "browser": "dist/webview/index.html",
+  "activationEvents": [
+    "onView:panel",
+    "onTool:listar-flujos",
+    "onTool:ejecutar-flujo",
+    "onTool:consultar-trabajo",
+    "onTool:detener-trabajo",
+    "onCommand:panel-estado",
+    "onCommand:panel-ejecutar",
+    "onCommand:panel-consultar",
+    "onCommand:panel-detener",
+    "onCommand:panel-abrir-servidor",
+    "onCommand:panel-conexion",
+    "onCommand:panel-probar-conexion",
+    "onCommand:panel-registrar-kun",
+    "onCommand:panel-borrar-trabajos"
+  ],
+  "contributes": {
+    "views.rightSidebar": [
+      {
+        "id": "panel",
+        "title": "Laboratorio de Skill",
+        "entry": "dist/webview/index.html",
+        "localResourceRoots": ["dist/webview"]
+      }
+    ],
+    "settings": [
+      {
+        "id": "kun",
+        "title": "Kun",
+        "scope": "global",
+        "order": 0,
+        "properties": {
+          "kunDireccion": {
+            "type": "string",
+            "title": "URL de Kun para el laboratorio",
+            "description": "Se rellena sola con la de este Kun. El administrador del proyecto la pone en «Conectar Kun» del Laboratorio (el CDE tiene que poder llegar a ella: red local o túnel). Si la cambias a mano, se respeta.",
+            "default": ""
+          },
+          "kunAcceso": {
+            "type": "string",
+            "title": "Token de Kun",
+            "description": "Se rellena solo con el de este Kun. Va en «Conectar Kun» del Laboratorio junto a la URL. Si lo cambias a mano, se respeta. Se ve y se guarda en claro.",
+            "default": ""
+          }
+        }
+      },
+      {
+        "id": "conexion",
+        "title": "Laboratorio de Skill",
+        "scope": "global",
+        "order": 1,
+        "properties": {
+          "servidor": {
+            "type": "string",
+            "title": "URL de la API del CDE",
+            "description": "Cópiala de la página «API» del Laboratorio de tu proyecto en el CDE (termina en /laboratorio/api). Vale pegar cualquier dirección del Laboratorio de ese proyecto. Tiene que ser https://.",
+            "default": ""
+          },
+          "acceso": {
+            "type": "string",
+            "title": "Token del CDE",
+            "description": "Genéralo en la página «API» del Laboratorio de tu proyecto. Hace falta el permiso «Usar la API del Laboratorio». Se ve y se guarda en claro.",
+            "default": ""
+          },
+          "espera": {
+            "type": "number",
+            "title": "Segundos de espera",
+            "description": "Tiempo que Kun espera el resultado antes de dejar el flujo trabajando en segundo plano (5-50).",
+            "default": 40,
+            "minimum": 5,
+            "maximum": 50
+          },
+          "soloPublicados": {
+            "type": "boolean",
+            "title": "Solo flujos publicados",
+            "description": "Mostrar al agente solo los flujos publicados como herramienta en el Laboratorio.",
+            "default": true
+          }
+        }
+      }
+    ],
+    "commands": [
+      { "id": "panel-estado", "title": "Laboratorio de Skill: actualizar panel", "category": "Laboratorio de Skill" },
+      { "id": "panel-ejecutar", "title": "Laboratorio de Skill: ejecutar flujo", "category": "Laboratorio de Skill" },
+      { "id": "panel-consultar", "title": "Laboratorio de Skill: consultar trabajo", "category": "Laboratorio de Skill" },
+      { "id": "panel-detener", "title": "Laboratorio de Skill: detener trabajo", "category": "Laboratorio de Skill" },
+      { "id": "panel-abrir-servidor", "title": "Laboratorio de Skill: abrir el Laboratorio del CDE en el navegador", "category": "Laboratorio de Skill" },
+      { "id": "panel-conexion", "title": "Laboratorio de Skill: estado de la conexión", "category": "Laboratorio de Skill" },
+      { "id": "panel-probar-conexion", "title": "Laboratorio de Skill: probar la conexión", "category": "Laboratorio de Skill" },
+      { "id": "panel-registrar-kun", "title": "Laboratorio de Skill: cómo dar de alta este Kun en el CDE", "category": "Laboratorio de Skill" },
+      { "id": "panel-borrar-trabajos", "title": "Laboratorio de Skill: borrar trabajos del historial", "category": "Laboratorio de Skill" }
+    ],
+    "tools": [
+      {
+        "id": "listar-flujos",
+        "description": "Lista los flujos disponibles en el Laboratorio de Skill (id, nombre, descripción y proyecto). Úsala antes de ejecutar un flujo si no conoces su id exacto.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "buscar": { "type": "string", "description": "Texto opcional para filtrar por nombre o descripción." }
+          },
+          "additionalProperties": false
+        },
+        "sideEffects": "read",
+        "idempotent": true,
+        "maxOutputBytes": 65536
+      },
+      {
+        "id": "ejecutar-flujo",
+        "description": "Ejecuta un flujo del Laboratorio de Skill con un mensaje de entrada. Espera unos segundos: si termina, devuelve el resultado; si sigue trabajando, devuelve el id del trabajo: entonces termina tu turno sin vigilarlo. Lo que el flujo necesite de ti y su resultado llegarán a esta misma conversación.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "flujo": { "type": "string", "description": "Id o nombre exacto del flujo (ver listar-flujos)." },
+            "mensaje": { "type": "string", "description": "Texto de entrada que recibirá el flujo." }
+          },
+          "required": ["flujo", "mensaje"],
+          "additionalProperties": false
+        },
+        "sideEffects": "external",
+        "idempotent": false,
+        "maxOutputBytes": 262144
+      },
+      {
+        "id": "consultar-trabajo",
+        "description": "Consulta el estado y, si terminó, el resultado de un trabajo lanzado con ejecutar-flujo. Úsala cuando el usuario lo pida; no la repitas en bucle para vigilar un flujo en marcha.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "trabajo": { "type": "string", "description": "Id del trabajo devuelto por ejecutar-flujo." }
+          },
+          "required": ["trabajo"],
+          "additionalProperties": false
+        },
+        "sideEffects": "read",
+        "idempotent": true,
+        "maxOutputBytes": 262144
+      },
+      {
+        "id": "detener-trabajo",
+        "description": "Detiene un trabajo del Laboratorio de Skill que sigue en marcha. Úsala solo si el usuario te pide parar el flujo. Si es el propio flujo quien te escribe que pares o que no puede seguir, no la uses: contéstale y el flujo terminará solo.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "trabajo": { "type": "string", "description": "Id del trabajo a detener." }
+          },
+          "required": ["trabajo"],
+          "additionalProperties": false
+        },
+        "sideEffects": "external",
+        "idempotent": true,
+        "maxOutputBytes": 16384
+      }
+    ]
+  },
+  "permissions": [
+    "tools.register",
+    "commands.register",
+    "ui.views",
+    "ui.actions",
+    "webview",
+    "storage.global"
+  ],
+  "stateSchemaVersion": 1
+}
