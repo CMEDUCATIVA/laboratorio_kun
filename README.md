@@ -48,6 +48,13 @@ CDE.
   que se conectó.
 - El panel dice «Conectado · v… · tiempo real» cuando el WebSocket está abierto.
   Si se corta, la extensión vuelve a conectar sola.
+- **Sin consultas periódicas (0.1.23):** con el tiempo real, el CDE avisa por el
+  WebSocket cuando un trabajo cambia de estado y el panel se actualiza en ese
+  momento. La consulta al CDE queda solo de respaldo, cada 5 minutos (sin tiempo
+  real sigue cada 30 s, o cada 4 s con un flujo en marcha).
+- **Esperar a Kun sin preguntar cada 2 s:** cuando Kun Agent espera la respuesta,
+  la extensión mira la conversación en el Kun local cada segundo (sin salir del
+  equipo) y solo contesta al CDE cuando algo cambia (`VIGILAR`).
 
 ## Qué añade a Kun
 

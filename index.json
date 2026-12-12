@@ -8,6 +8,23 @@
       "publisher": "laboratorio",
       "versions": [
         {
+          "version": "0.1.23",
+          "url": "https://github.com/CMEDUCATIVA/laboratorio_kun/releases/download/v0.1.23/laboratorio.laboratorio-skill-0.1.23.kunx",
+          "sha256": "cc1a6fa2be0e52650e5da1eb8ce77acf693c6c43d768fae004ed3745b171ba86",
+          "engines": {
+            "kun": ">=0.1.0"
+          },
+          "apiVersion": "1.0.0",
+          "permissions": [
+            "tools.register",
+            "commands.register",
+            "ui.views",
+            "ui.actions",
+            "webview",
+            "storage.global"
+          ]
+        },
+        {
           "version": "0.1.22",
           "url": "https://github.com/CMEDUCATIVA/laboratorio_kun/releases/download/v0.1.22/laboratorio.laboratorio-skill-0.1.22.kunx",
           "sha256": "d1266c09ceff36bd1360ba9b6aa07b34b81a81bec281b1145fdeb9337e190613",

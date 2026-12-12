@@ -26,6 +26,8 @@ const cliente = new ExtensionHostClient(window.kunExtension)
 
 const REFRESCO_ACTIVO_MS = 4000
 const REFRESCO_REPOSO_MS = 30000
+/** Con tiempo real el CDE avisa de cada cambio: la consulta queda solo de respaldo. */
+const REFRESCO_TIEMPO_REAL_MS = 5 * 60_000
 
 const nodos = {
   estado: requerido<HTMLElement>('#estado-servidor'),
@@ -134,7 +136,11 @@ function pintar(resumen: ResumenPanel): void {
 function programar(resumen: ResumenPanel | null): void {
   clearTimeout(temporizador)
   const activos = resumen?.trabajos.some((t) => !esFinal(t.estado) && t.estado !== 'desconocido')
-  temporizador = setTimeout(() => void refrescar(), activos ? REFRESCO_ACTIVO_MS : REFRESCO_REPOSO_MS)
+  const tiempoReal = resumen?.servidor.conectado === true && resumen.servidor.tiempoReal === true
+  temporizador = setTimeout(
+    () => void refrescar(),
+    tiempoReal ? REFRESCO_TIEMPO_REAL_MS : activos ? REFRESCO_ACTIVO_MS : REFRESCO_REPOSO_MS
+  )
 }
 
 async function refrescar(): Promise<void> {

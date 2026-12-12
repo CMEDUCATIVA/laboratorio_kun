@@ -4,7 +4,7 @@
   "apiVersion": "1.0.0",
   "publisher": "laboratorio",
   "name": "laboratorio-skill",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "displayName": "Laboratorio de Skill",
   "description": "Conecta Kun con el Laboratorio de tu CDE (CMPROYECTOS-BIM): el agente lista y ejecuta los flujos del proyecto, y los nodos Kun del Laboratorio hablan con este Kun en tiempo real. Pon la URL de la API y el token del CDE en Ajustes.",
   "homepage": "https://github.com/CMEDUCATIVA/laboratorio_kun",

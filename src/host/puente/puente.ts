@@ -12,6 +12,12 @@
  * Solo se atienden las rutas de Kun que usan los nodos (RUTAS); cualquier otra
  * se rechaza con 403 sin llegar a Kun.
  *
+ * «VIGILAR» (esperar a que Kun conteste): la extensión mira la conversación en
+ * su Kun local cada segundo y solo responde cuando cambia (firmaConversacion) o
+ * pasan los segundos pedidos; así el CDE no pregunta cada 2 s por la red.
+ * Además llegan avisos del proyecto ({tipo: "trabajo"}: un trabajo cambió de
+ * estado) para actualizar el panel al momento.
+ *
  * Protocolo de Action Cable (actioncable-v1-json): welcome → subscribe →
  * confirm_subscription; el servidor manda ping cada 3 s; los mensajes del canal
  * llegan como {identifier, message}; la respuesta va con command "message".
@@ -25,6 +31,9 @@ type KunLocal = { url: string; token: string }
 
 type Peticion = { tipo: 'peticion'; id: string; metodo: string; ruta: string; cuerpo?: unknown; segundos?: number }
 
+/** Aviso del CDE: un trabajo en segundo plano del proyecto cambió de estado (cde_avisos.py). */
+export type AvisoTrabajo = { tipo: 'trabajo'; id: string; flujo: string; estado: string }
+
 export type Respuesta = { id: string; estado: number; cuerpo: string; error?: string }
 
 type FuenteConexion = { servidor: () => Promise<string>; clave: () => Promise<string> }
@@ -37,6 +46,7 @@ export const RUTAS: ReadonlyArray<[string, RegExp]> = [
   ['GET', new RegExp(`^/v1/threads/${ID}$`)],
   ['GET', /^\/v1\/agents\/creation-models$/],
   ['GET', /^\/health$/],
+  ['VIGILAR', new RegExp(`^/v1/threads/${ID}$`)],
   ['POST', /^\/v1\/threads$/],
   ['POST', new RegExp(`^/v1/threads/${ID}/turns$`)],
   ['POST', new RegExp(`^/v1/threads/${ID}/turns/${ID}/(interrupt|steer)$`)]
@@ -45,6 +55,18 @@ const MAX_CUERPO = 4 * 1024 * 1024
 const ESPERA_MAX_MS = 60_000
 /** Sin ping del servidor en este tiempo, la conexión se da por muerta y se reabre. */
 const SILENCIO_MS = 20_000
+
+const txt = (v: unknown): string => (v === null || v === undefined ? '' : String(v))
+
+/** Lo que cambia cuando pasa algo en la conversación. El motor (kun_api.firma) la calcula igual. */
+export function firmaConversacion(d: Record<string, unknown>): string {
+  const turnos = Array.isArray(d.turns) ? d.turns : []
+  const ultimo = (turnos.length && typeof turnos[turnos.length - 1] === 'object' ? turnos[turnos.length - 1] : {}) as Record<string, unknown>
+  const largo = (v: unknown) => (Array.isArray(v) ? v.length : 0)
+  return [txt(d.latestSeq), txt(d.status), String(largo(d.pendingApprovalIds)), String(largo(d.pendingUserInputIds)), String(turnos.length), txt(ultimo?.status)].join('|')
+}
+
+const dormir = (ms: number) => new Promise((resolver) => setTimeout(resolver, ms))
 
 export const rutaPermitida = (metodo: string, ruta: string): boolean =>
   RUTAS.some(([m, patron]) => m === metodo && patron.test(ruta))
@@ -71,6 +93,7 @@ export async function atenderEnKun(peticion: Peticion, kun: () => Promise<KunLoc
   } catch (error) {
     return { id: peticion.id, estado: 0, cuerpo: '', error: error instanceof Error ? error.message : String(error) }
   }
+  if (metodo === 'VIGILAR') return vigilar(peticion, destino)
   const segundos = Math.min(Math.max(Number(peticion.segundos) || 30, 5), 600)
   try {
     const r = await fetch(`${destino.url}${ruta}`, {
@@ -90,6 +113,26 @@ export async function atenderEnKun(peticion: Peticion, kun: () => Promise<KunLoc
   } catch (error) {
     const texto = error instanceof Error ? error.message : String(error)
     return { id: peticion.id, estado: 0, cuerpo: '', error: /abort|timeout/i.test(texto) ? `Kun no respondió en ${segundos} s` : `Kun no responde en ${destino.url}` }
+  }
+}
+
+/** Mira la conversación en el Kun local cada segundo y contesta cuando cambia su firma o se acaba el tiempo. */
+async function vigilar(peticion: Peticion, destino: KunLocal): Promise<Respuesta> {
+  const pedido = (peticion.cuerpo ?? {}) as { firma?: unknown; segundos?: unknown }
+  const previa = String(pedido.firma ?? '')
+  const hasta = Date.now() + Math.min(Math.max(Number(pedido.segundos) || 25, 1), 55) * 1000
+  const leer: Peticion = { tipo: 'peticion', id: peticion.id, metodo: 'GET', ruta: peticion.ruta, segundos: 15 }
+  for (;;) {
+    const r = await atenderEnKun(leer, async () => destino)
+    if (r.estado !== 200) return { ...r, id: peticion.id }
+    let cambio = true
+    try {
+      cambio = firmaConversacion(JSON.parse(r.cuerpo) as Record<string, unknown>) !== previa
+    } catch {
+      cambio = true
+    }
+    if (cambio || Date.now() >= hasta) return { ...r, id: peticion.id }
+    await dormir(1000)
   }
 }
 
@@ -129,7 +172,8 @@ export class Puente {
     private readonly conexion: FuenteConexion,
     private readonly kun: () => Promise<KunLocal>,
     private readonly alCambiar: () => void = () => {},
-    private readonly crear: CrearSocket | undefined = crearSocketNode
+    private readonly crear: CrearSocket | undefined = crearSocketNode,
+    private readonly alAvisar: (aviso: AvisoTrabajo) => void = () => {}
   ) {}
 
   get estado(): EstadoPuente {
@@ -245,7 +289,11 @@ export class Puente {
         }
         return
     }
-    const mensaje = datos.message as Peticion | undefined
+    const mensaje = datos.message as Peticion | AvisoTrabajo | undefined
+    if (datos.identifier === CANAL && mensaje?.tipo === 'trabajo' && typeof mensaje.id === 'string') {
+      this.alAvisar(mensaje)
+      return
+    }
     if (datos.identifier === CANAL && mensaje?.tipo === 'peticion' && typeof mensaje.id === 'string') {
       void atenderEnKun(mensaje, this.kun).then((respuesta) => {
         if (this.socket !== s || s.readyState !== 1) return

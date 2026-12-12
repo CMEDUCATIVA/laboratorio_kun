@@ -1,5 +1,5 @@
 import type { ExtensionContext } from '@kun/extension-api'
-import { CANAL_AVISOS, COMANDOS } from '../compartido/contrato.js'
+import { CANAL_AVISOS, COMANDOS, esFinal } from '../compartido/contrato.js'
 import { Conexion } from './conexion/conexion.js'
 import { FuenteAjustes } from './configuracion/ajustes.js'
 import { HERRAMIENTAS, consultarTrabajo, detenerTrabajo, ejecutarFlujo, listarFlujos } from './herramientas/declaraciones.js'
@@ -59,7 +59,19 @@ export async function activate(context: ExtensionContext): Promise<void> {
   const puente = new Puente(
     { servidor: async () => (await ajustes.leer()).servidor, clave: () => ajustes.clave() },
     () => conexion.kunParaPuente(),
-    avisar
+    avisar,
+    undefined,
+    // Un trabajo del proyecto cambió: si es de este Kun y seguía abierto, se consulta ya y el panel se repinta.
+    (aviso) =>
+      void (async () => {
+        try {
+          const propio = (await laboratorio.trabajos(false)).find((t) => t.id === aviso.id)
+          if (propio && !esFinal(propio.estado)) await laboratorio.consultar(aviso.id)
+        } catch {
+          // el panel lo verá en su consulta de respaldo
+        }
+        avisar()
+      })()
   )
   void puente.iniciar()
   let reinicio: ReturnType<typeof setTimeout> | undefined

@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
-import { atenderEnKun, direccionPuente, Puente, rutaPermitida } from '../host/puente/puente.js'
+import { atenderEnKun, direccionPuente, firmaConversacion, Puente, rutaPermitida } from '../host/puente/puente.js'
 
 const TOKEN_KUN = 'token-kun-local-999'
 
@@ -97,4 +97,52 @@ test('habla Action Cable: se suscribe, queda conectado y contesta las peticiones
   puente.parar()
   assert.equal(puente.estado, 'apagado')
   assert.ok(cambios >= 3)
+})
+
+test('VIGILAR contesta cuando cambia la conversación, no antes, y solo con una petición al CDE', async () => {
+  let lecturas = 0
+  const kun = createServer((req, res) => {
+    lecturas++
+    res.writeHead(200, { 'content-type': 'application/json' })
+    // A la tercera lectura local, Kun termina el turno
+    res.end(JSON.stringify({ latestSeq: lecturas >= 3 ? 9 : 5, status: 'idle', turns: [{ id: 't1', status: lecturas >= 3 ? 'completed' : 'running' }] }))
+  })
+  await new Promise<void>((r) => kun.listen(0, '127.0.0.1', r))
+  const url = `http://127.0.0.1:${(kun.address() as AddressInfo).port}`
+  try {
+    const previa = firmaConversacion({ latestSeq: 5, status: 'idle', turns: [{ id: 't1', status: 'running' }] })
+    assert.equal(previa, '5|idle|0|0|1|running')
+    const inicio = Date.now()
+    const r = await atenderEnKun({ tipo: 'peticion', id: 'v1', metodo: 'VIGILAR', ruta: '/v1/threads/thr_1', cuerpo: { firma: previa, segundos: 10 } }, async () => ({ url, token: 'k' }))
+    assert.equal(r.estado, 200)
+    assert.equal(JSON.parse(r.cuerpo).turns[0].status, 'completed')
+    assert.equal(lecturas, 3, 'las lecturas son locales: tres a Kun, una sola respuesta')
+    assert.ok(Date.now() - inicio < 5000)
+    // Sin cambios: contesta al acabar el tiempo pedido con lo último
+    lecturas = 0
+    const igual = firmaConversacion({ latestSeq: 5, status: 'idle', turns: [{ id: 't1', status: 'running' }] })
+    const quieto = await atenderEnKun({ tipo: 'peticion', id: 'v2', metodo: 'VIGILAR', ruta: '/v1/threads/thr_1', cuerpo: { firma: igual, segundos: 1 } }, async () => ({ url, token: 'k' }))
+    assert.equal(quieto.estado, 200)
+    assert.ok(lecturas >= 1 && lecturas <= 3)
+  } finally {
+    kun.close()
+  }
+  assert.ok(!rutaPermitida('VIGILAR', '/v1/agents/creation-models'))
+})
+
+test('un aviso de trabajo del CDE llega a la extensión', async () => {
+  let socket: { onmessage: ((e: { data: unknown }) => void) | null } | undefined
+  const avisos: unknown[] = []
+  const puente = new Puente(
+    { servidor: async () => 'https://cde.ejemplo.com/projects/demo/laboratorio/api', clave: async () => 'c' },
+    async () => ({ url: 'http://127.0.0.1:1', token: 'k' }),
+    () => {},
+    () => (socket = { readyState: 1, send() {}, close() {}, onopen: null, onmessage: null, onclose: null, onerror: null } as never) as never,
+    (aviso) => avisos.push(aviso)
+  )
+  await puente.iniciar()
+  const canal = JSON.stringify({ channel: 'LaboratorioKunChannel' })
+  socket!.onmessage!({ data: JSON.stringify({ identifier: canal, message: { tipo: 'trabajo', id: 'job-1', flujo: 'f-1', estado: 'completed' } }) })
+  assert.deepEqual(avisos, [{ tipo: 'trabajo', id: 'job-1', flujo: 'f-1', estado: 'completed' }])
+  puente.parar()
 })
