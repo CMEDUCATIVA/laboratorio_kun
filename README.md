@@ -29,17 +29,25 @@ Vale pegar cualquier dirección del Laboratorio de ese proyecto (la página API,
 la de un flujo…): la extensión la reduce a la base de la API. Tiene que ser
 `https://` (solo se admite `http://` hacia el propio equipo).
 
-### Para que el flujo conteste en Kun (Kun Agent y Kun Hook)
+### Tiempo real: los nodos Kun del Laboratorio hablan con este Kun
 
-Los nodos **Kun Agent** y **Kun Hook** del Laboratorio escriben en Kun. Para eso
-el CDE tiene que llegar a tu Kun:
+Desde la 0.1.22, con la URL y el token puestos, la extensión abre un **WebSocket
+con el CDE** (Action Cable, `wss://<tu-cde>/cable/kun`) mientras Kun está
+abierto. No hace falta nada más: ni túnel, ni red local, ni dar de alta Kun en el
+CDE.
 
-- El bloque **Kun** de Ajustes muestra la URL y el token de este Kun (se
-  rellenan solos desde `~/.kun/data/runtime.json`).
-- El administrador del proyecto los pone en **«Conectar Kun»** del Laboratorio
-  (en el flujo, debajo de Componentes).
-- El CDE necesita ver esa URL: en la misma red local, o con un túnel si Kun está
-  en otro sitio.
+- En el Laboratorio, la tarjeta Kun de Conexiones, el botón de Kun y los nodos
+  **Kun Agent** y **Kun Hook** muestran «En línea» mientras tu Kun está conectado.
+- Los nodos le piden cosas a tu Kun por ese WebSocket: listas de conversaciones y
+  modelos, mandar un mensaje, esperar la respuesta… La extensión las hace en el
+  Kun de este equipo y devuelve la respuesta.
+- La conexión sale siempre de tu PC: el CDE nunca entra en él. La URL y el token
+  de Kun **no salen de este equipo**.
+- Si hay varias personas con Kun conectado en el mismo proyecto, la respuesta va
+  al Kun que lanzó el flujo. Si el flujo se lanzó desde el CDE, va al último Kun
+  que se conectó.
+- El panel dice «Conectado · v… · tiempo real» cuando el WebSocket está abierto.
+  Si se corta, la extensión vuelve a conectar sola.
 
 ## Qué añade a Kun
 
@@ -60,7 +68,7 @@ guarda los 30 últimos y se puede limpiar (solo el del panel; el CDE no se toca)
 
 | Bloque | Ajuste | Para qué |
 | --- | --- | --- |
-| Kun | URL de Kun para el laboratorio | Se rellena sola con la de este Kun. Si la cambias a mano, se respeta; vaciarla la vuelve a rellenar. |
+| Kun | URL de Kun para el laboratorio | Se rellena sola con la de este Kun. La usa el tiempo real para hacer en este Kun lo que piden los nodos. Si la cambias a mano, se respeta; vaciarla la vuelve a rellenar. |
 | Kun | Token de Kun | Igual que la URL. |
 | Laboratorio de Skill | URL de la API del CDE | La de la página «API» del Laboratorio. Sin valor por defecto. |
 | Laboratorio de Skill | Token del CDE | Generado en esa misma página. |
@@ -96,6 +104,7 @@ Todas bajo la URL base y con el token en HTTP Basic (usuario `apikey`):
 | `GET /flujos` · `GET /flujos/{id}` | Catálogo y nodos Kun Hook del flujo. |
 | `POST /flujos/{id}/trabajos` | Lanzar en segundo plano. |
 | `GET /trabajos/{id}` · `POST /trabajos/{id}/detener` | Consultar y detener. |
+| `wss://<cde>/cable/kun?proyecto=<p>` | Tiempo real (Action Cable): canal `LaboratorioKunChannel`. El token va en `Authorization` y en el subprotocolo `cde-token.<token>`. |
 
 La referencia completa está en la página «API» del Laboratorio y en
 `/api/docs` del CDE (sección «Laboratorio (CDE)»).
@@ -108,6 +117,10 @@ La referencia completa está en la página «API» del Laboratorio y en
   Reglas propias: solo `https://` (`http://` solo hacia este equipo), sin
   redirecciones y sin usuario ni contraseña en la URL.
 - La extensión no pide permisos de red de Kun (`network:`): no los usa.
+- Por el tiempo real solo se atienden las rutas de Kun que usan los nodos
+  (`src/host/puente/puente.ts`, `RUTAS`): leer conversaciones y modelos, crear una
+  conversación, mandar un mensaje y cortar o guiar un turno. Cualquier otra se
+  rechaza con 403 sin llegar a Kun.
 - Los tokens nunca se muestran en el panel, en los resultados ni en los errores.
 - El panel no tiene acceso a la red: todo pasa por el código Node.
 
@@ -122,6 +135,7 @@ src/
     configuracion/           Ajustes de Kun (único sitio de los datos)
     conexion/                URL y token de Kun; probar la conexión con el CDE
     kun/                     el Kun de este equipo (runtime.json)
+    puente/                  tiempo real con el CDE (WebSocket de Action Cable)
     servidor/                cliente de la API del CDE y transporte de Node
     flujos/                  catálogo y resolución de flujos por id o nombre
     trabajos/                lanzar, esperar, consultar, detener e historial

@@ -194,11 +194,11 @@ test('el estado de la vista nunca lleva la clave ni el token', async () => {
   assert.equal(sinKun.kun.detectado, false)
 })
 
-test('dar de alta este Kun lo hace el administrador en «Conectar Kun»: solo se explica, sin el token', async () => {
+test('no hay alta de Kun: se explica que va en tiempo real, sin el token', async () => {
   const { conexion, llamadas } = await montar({ clave: CLAVE })
   const r = await crearComandosConexion(conexion).registrarKun() as Record<string, unknown>
   assert.equal(r.ok, true)
-  assert.match(String(r.mensaje), /«Conectar Kun»/)
+  assert.match(String(r.mensaje), /tiempo real/)
   assert.match(String(r.mensaje), new RegExp(KUN.replace(/[.:/]/g, '\\$&')))
   assert.ok(!JSON.stringify(r).includes(TOKEN))
   assert.equal(llamadas.length, 0, 'no se escribe nada en el CDE')

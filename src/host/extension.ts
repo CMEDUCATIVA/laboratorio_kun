@@ -6,6 +6,7 @@ import { HERRAMIENTAS, consultarTrabajo, detenerTrabajo, ejecutarFlujo, listarFl
 import { crearManejadores } from './herramientas/manejadores.js'
 import { Laboratorio } from './laboratorio.js'
 import { crearComandos, crearComandosConexion } from './panel/comandos.js'
+import { Puente } from './puente/puente.js'
 import { redNode } from './servidor/red-node.js'
 import { RegistroTrabajos } from './trabajos/registro.js'
 
@@ -15,6 +16,7 @@ import { RegistroTrabajos } from './trabajos/registro.js'
  *   configuracion/  Ajustes de Kun (único sitio donde se escriben los datos)
  *   conexion/       relleno de URL y token de Kun; probar la conexión con el CDE
  *   kun/            el Kun de este equipo (runtime.json)
+ *   puente/         WebSocket con el CDE (Action Cable): los nodos Kun del Laboratorio hablan con este Kun
  *   servidor/       cliente HTTP de la API del CDE (fetch de Node, ver red-node.ts)
  *   flujos/         catálogo de flujos
  *   trabajos/       lanzar, esperar, consultar, detener + historial
@@ -53,10 +55,26 @@ export async function activate(context: ExtensionContext): Promise<void> {
   ])
   if (registros.length !== HERRAMIENTAS.length) throw new Error('Herramientas sin registrar')
 
-  const comandos = crearComandos(laboratorio, avisar)
+  // Tiempo real con el CDE: mientras Kun está abierto, el Laboratorio lo ve «en línea» y sus nodos Kun le hablan.
+  const puente = new Puente(
+    { servidor: async () => (await ajustes.leer()).servidor, clave: () => ajustes.clave() },
+    () => conexion.kunParaPuente(),
+    avisar
+  )
+  void puente.iniciar()
+  let reinicio: ReturnType<typeof setTimeout> | undefined
+  const reiniciarPuente = () => {
+    if (reinicio) clearTimeout(reinicio)
+    reinicio = setTimeout(() => void puente.iniciar(), 1500) // se escribe letra a letra en Ajustes
+  }
+
+  const comandos = crearComandos(laboratorio, avisar, () => puente.estado === 'conectado')
   const comandosConexion = crearComandosConexion(conexion)
   // Los datos se cambian en Ajustes de Kun: el panel se repinta al instante.
-  const cambiosAjustes = context.configuration.onDidChange(() => avisar())
+  const cambiosAjustes = context.configuration.onDidChange(() => {
+    avisar()
+    reiniciarPuente()
+  })
   const registrosComandos = await Promise.all([
     context.commands.registerCommand(COMANDOS.estado, () => comandos.estado()),
     context.commands.registerCommand(COMANDOS.ejecutar, (args) => comandos.ejecutar(args)),
@@ -69,7 +87,12 @@ export async function activate(context: ExtensionContext): Promise<void> {
     context.commands.registerCommand(COMANDOS.registrarKun, () => comandosConexion.registrarKun())
   ])
 
-  context.subscriptions.add(...registros, ...registrosComandos, cambiosAjustes)
+  context.subscriptions.add(...registros, ...registrosComandos, cambiosAjustes, {
+    dispose: () => {
+      if (reinicio) clearTimeout(reinicio)
+      puente.parar()
+    }
+  })
 }
 
 export async function deactivate(): Promise<void> {

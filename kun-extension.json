@@ -4,9 +4,9 @@
   "apiVersion": "1.0.0",
   "publisher": "laboratorio",
   "name": "laboratorio-skill",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "displayName": "Laboratorio de Skill",
-  "description": "Conecta Kun con el Laboratorio de tu CDE (CMPROYECTOS-BIM): el agente lista y ejecuta los flujos del proyecto, y el resultado vuelve a la misma conversación. Pon la URL de la API y el token del CDE en Ajustes.",
+  "description": "Conecta Kun con el Laboratorio de tu CDE (CMPROYECTOS-BIM): el agente lista y ejecuta los flujos del proyecto, y los nodos Kun del Laboratorio hablan con este Kun en tiempo real. Pon la URL de la API y el token del CDE en Ajustes.",
   "homepage": "https://github.com/CMEDUCATIVA/laboratorio_kun",
   "license": "MIT",
   "icon": "dist/webview/icono.png",
@@ -48,13 +48,13 @@
           "kunDireccion": {
             "type": "string",
             "title": "URL de Kun para el laboratorio",
-            "description": "Se rellena sola con la de este Kun. El administrador del proyecto la pone en «Conectar Kun» del Laboratorio (el CDE tiene que poder llegar a ella: red local o túnel). Si la cambias a mano, se respeta.",
+            "description": "Se rellena sola con la de este Kun. La usa la extensión para hacer en este Kun lo que piden los nodos Kun del Laboratorio (no sale de este equipo). Si la cambias a mano, se respeta.",
             "default": ""
           },
           "kunAcceso": {
             "type": "string",
             "title": "Token de Kun",
-            "description": "Se rellena solo con el de este Kun. Va en «Conectar Kun» del Laboratorio junto a la URL. Si lo cambias a mano, se respeta. Se ve y se guarda en claro.",
+            "description": "Se rellena solo con el de este Kun y no sale de este equipo. Si lo cambias a mano, se respeta. Se ve y se guarda en claro.",
             "default": ""
           }
         }
@@ -102,7 +102,7 @@
       { "id": "panel-abrir-servidor", "title": "Laboratorio de Skill: abrir el Laboratorio del CDE en el navegador", "category": "Laboratorio de Skill" },
       { "id": "panel-conexion", "title": "Laboratorio de Skill: estado de la conexión", "category": "Laboratorio de Skill" },
       { "id": "panel-probar-conexion", "title": "Laboratorio de Skill: probar la conexión", "category": "Laboratorio de Skill" },
-      { "id": "panel-registrar-kun", "title": "Laboratorio de Skill: cómo dar de alta este Kun en el CDE", "category": "Laboratorio de Skill" },
+      { "id": "panel-registrar-kun", "title": "Laboratorio de Skill: cómo se conecta este Kun al CDE", "category": "Laboratorio de Skill" },
       { "id": "panel-borrar-trabajos", "title": "Laboratorio de Skill: borrar trabajos del historial", "category": "Laboratorio de Skill" }
     ],
     "tools": [

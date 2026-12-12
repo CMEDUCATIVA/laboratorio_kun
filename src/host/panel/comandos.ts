@@ -25,10 +25,11 @@ const campo = (args: JsonValue | undefined, nombre: string): string => {
 
 const json = <T>(valor: T) => valor as unknown as JsonValue
 
-export function crearComandos(laboratorio: Laboratorio, avisar: () => void) {
+export function crearComandos(laboratorio: Laboratorio, avisar: () => void, tiempoReal: () => boolean = () => false) {
   return {
     async estado(): Promise<JsonValue> {
-      const servidor = await laboratorio.estadoServidor()
+      const estadoServidor = await laboratorio.estadoServidor()
+      const servidor = estadoServidor.conectado ? { ...estadoServidor, tiempoReal: tiempoReal() } : estadoServidor
       const [claveConfigurada, trabajos] = await Promise.all([
         laboratorio.claveConfigurada(),
         laboratorio.trabajos(servidor.conectado)

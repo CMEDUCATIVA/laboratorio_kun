@@ -110,7 +110,7 @@ export function motivoVisible(trabajo: Pick<Trabajo, 'estado' | 'resultado'>): s
 }
 
 export type EstadoServidor =
-  | { conectado: true; direccion: string; version?: string }
+  | { conectado: true; direccion: string; version?: string; tiempoReal?: boolean }
   | { conectado: false; direccion: string; motivo: string }
 
 /** Respuesta de `panel-estado`. */

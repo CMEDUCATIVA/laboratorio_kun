@@ -97,7 +97,7 @@ function pintarServidor(resumen: ResumenPanel): void {
   const texto = nodos.estado.querySelector('.texto')
   if (texto) {
     texto.textContent = servidor.conectado
-      ? `Conectado${servidor.version ? ` · v${servidor.version}` : ''}`
+      ? `Conectado${servidor.version ? ` · v${servidor.version}` : ''}${servidor.tiempoReal ? ' · tiempo real' : ''}`
       : 'Sin conexión'
   }
   nodos.estado.title = servidor.direccion

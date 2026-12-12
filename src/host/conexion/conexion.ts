@@ -16,9 +16,8 @@ import { ClienteServidor } from '../servidor/cliente.js'
  * 1. CDE: URL de la API del Laboratorio y token del CDE, con una prueba que dice
  *    quién eres para el CDE, en qué proyecto y cuántos flujos ves.
  * 2. Este Kun: URL y token de Kun (en Ajustes, rellenados con los de este Kun
- *    desde runtime.json). Darlo de alta en el Laboratorio es cosa del
- *    administrador del proyecto, en «Conectar Kun»; la extensión ya no lo hace.
- *    El token de Kun nunca sale hacia el panel.
+ *    desde runtime.json). Los usa el puente en tiempo real para hacer en este
+ *    Kun lo que piden los nodos Kun del Laboratorio. Nunca salen de este equipo.
  *
  * Todos los datos se escriben en Ajustes de Kun; aquí solo se leen.
  */
@@ -26,7 +25,6 @@ import { ClienteServidor } from '../servidor/cliente.js'
 type KunObjetivo = KunDeEsteEquipo & { origen: 'ajustes' | 'este-equipo' }
 
 const DONDE = 'Ajustes → Extensions → Laboratorio de Skill'
-const CONECTAR_KUN = '«Conectar Kun» (en el Laboratorio del CDE, debajo de Componentes)'
 
 type Red = Pick<NetworkApi, 'fetch'>
 
@@ -110,6 +108,12 @@ export class Conexion {
     return { ok: true, mensaje: `${partes.join(' · ')}.`, ...(usuario ? { usuario } : {}), flujos, herramientas, servidorAbierto: false }
   }
 
+  /** URL y token del Kun de este equipo, para el puente en tiempo real (puente/puente.ts). Nunca van al panel. */
+  async kunParaPuente(): Promise<{ url: string; token: string }> {
+    const { url, token } = await this.kunObjetivo()
+    return { url, token }
+  }
+
   /** URL y token de Kun: los de Ajustes si se escribieron; lo que falte, de runtime.json. */
   private async kunObjetivo(): Promise<KunObjetivo> {
     const manual = await this.ajustes.kunManual()
@@ -132,9 +136,9 @@ export class Conexion {
   }
 
   /**
-   * El alta de este Kun en el Laboratorio la hace el administrador del proyecto
-   * en «Conectar Kun». Aquí solo se le dice qué URL poner (el token está en
-   * Ajustes, nunca se devuelve).
+   * Desde la 0.1.22 no hay alta: con la URL y el token del CDE en Ajustes, la
+   * extensión conecta este Kun al Laboratorio en tiempo real (puente/puente.ts) y
+   * los nodos Kun le hablan por ahí. Aquí solo se explica.
    */
   async registrarKun(): Promise<RespuestaAccion> {
     await this.sincronizarKun()
@@ -142,7 +146,7 @@ export class Conexion {
       const { url } = await this.kunObjetivo()
       return {
         ok: true,
-        mensaje: `El administrador del proyecto da de alta este Kun en ${CONECTAR_KUN} con la URL ${url} y el «Token de Kun» de ${DONDE}. El CDE tiene que poder llegar a esa URL (red local o túnel).`
+        mensaje: `No hay que dar de alta nada: con la URL y el token del CDE en ${DONDE}, este Kun (${url}) queda conectado al Laboratorio en tiempo real y los nodos Kun Agent y Kun Hook le hablan por ahí.`
       }
     } catch (error) {
       return { ok: false, mensaje: mensajeDe(error) }
