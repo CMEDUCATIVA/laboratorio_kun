@@ -91,6 +91,7 @@ function servidorFalso(opciones: { pasos?: number; caido?: boolean; rechazar?: b
         const id = decodeURIComponent(consulta[1]!)
         // forma real de las rutas v2: el error va en el nivel superior
         if (id === 'no-existe') return responder(404, { error: 'Workflow job not found', code: 'JOB_NOT_FOUND', message: 'no' })
+        if (id === 'no-es-uuid') return responder(404, { codigo: 'trabajo_no_existe', mensaje: 'Ese trabajo no existe.' })
         if (id === 'roto') return responder(500, { detail: { code: 'JOB_FAILED', message: 'Job roto has failed execution.', error_detail: { text_key: 'text', data: { sender_name: 'Skill personalizada', text: 'No avanza: conecta a «Contexto» el «Chat Input».' } } } })
         const n = (consultas.get(id) ?? 0) + 1
         consultas.set(id, n)
@@ -294,6 +295,8 @@ test('consultar y detener trabajos', async () => {
   const ausente = await m.consultarTrabajo({ trabajo: 'no-existe' }, invocacion())
   assert.equal((ausente.content as Record<string, string>).estado, 'desconocido')
   assert.ok((ausente.content as Record<string, string>).detalle)
+  const ajeno = await m.consultarTrabajo({ trabajo: 'no-es-uuid' }, invocacion())
+  assert.equal((ajeno.content as Record<string, string>).estado, 'desconocido')
   const parado = await m.detenerTrabajo({ trabajo: 'job-1' })
   assert.equal((parado.content as Record<string, string>).estado, 'detenido')
   const [t] = await laboratorio.trabajos(false)

@@ -95,6 +95,7 @@ export function interpretarCuerpo(cuerpo: unknown): Consulta {
 export function interpretarError(http: number | undefined, codigo: string, mensaje: string): Consulta | undefined {
   if (codigo === 'JOB_FAILED') return { estado: 'fallido', texto: recortar(mensaje || 'El flujo falló.', 4000) }
   if (codigo === 'EXECUTION_TIMEOUT' || http === 408) return { estado: 'agotado', texto: 'El flujo superó el tiempo máximo del servidor.' }
-  if (codigo === 'JOB_NOT_FOUND') return { estado: 'desconocido', texto: 'El servidor no conoce ese trabajo.' }
+  // JOB_NOT_FOUND lo da el motor; trabajo_no_existe, el CDE (id que no es de un trabajo).
+  if (codigo === 'JOB_NOT_FOUND' || codigo === 'trabajo_no_existe') return { estado: 'desconocido', texto: 'El CDE no conoce ese trabajo.' }
   return undefined
 }
